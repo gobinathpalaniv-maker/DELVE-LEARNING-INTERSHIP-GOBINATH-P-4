@@ -1,0 +1,118 @@
+# ---------------------------------------------------------
+#  SALES ANALYSIS & VISUALIZATION
+# ---------------------------------------------------------
+# This Python script:
+# 1. Loads Excel/CSV sales data
+# 2. Cleans missing or invalid values
+# 3. Summarizes Sales and SGM per year
+# 4. Calculates totals per category (GIRLS, BOYS, etc.)
+# 5. Creates visualizations (line, bar, and pie charts)
+# 6. Exports the cleaned and summarized data to Excel
+# ---------------------------------------------------------
+
+#  Import required Python libraries
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# ---------------------------------------------------------
+# 1️ LOAD THE DATA
+# ---------------------------------------------------------
+# Replace the file name below with your actual data file.
+# You can use .xlsx (Excel) or .csv (comma-separated values).
+df = pd.read_excel("sales_data.xlsx")
+
+# Display the first few rows to verify successful loading
+print(" Data Loaded Successfully! Preview:")
+print(df.head())
+
+# ---------------------------------------------------------
+# 2️ CLEAN THE DATA
+# ---------------------------------------------------------
+# Remove unwanted spaces in column names (e.g. " Sales " → "Sales")
+df.columns = df.columns.str.strip()
+
+# Drop completely empty rows (if any)
+df.dropna(how='all', inplace=True)
+
+# Define numeric columns to ensure proper numeric type conversion
+numeric_cols = ["Sales", "SGM", "GIRLS", "BOYS", "KIDS", "OTHERS", "SOCKS", "UNIF"]
+
+# Convert all numeric columns to numbers (invalid entries become NaN)
+for col in numeric_cols:
+    df[col] = pd.to_numeric(df[col], errors='coerce')
+
+# Confirm data types after cleaning
+print("\n📋 Data Types After Cleaning:")
+print(df.dtypes)
+
+# ---------------------------------------------------------
+# 3️ SUMMARY CALCULATIONS
+# ---------------------------------------------------------
+
+#  (A) Total Sales and SGM per Year
+yearly_summary = df.groupby("Year")[["Sales", "SGM"]].sum().reset_index()
+print("\n Total Sales & SGM per Year:")
+print(yearly_summary)
+
+#  (B) Total Sales per Category (across all years)
+category_summary = df[numeric_cols[2:]].sum().reset_index()
+category_summary.columns = ["Category", "Total"]
+print("\n Total Sales by Category:")
+print(category_summary)
+
+#  (C) Monthly trend (useful for line chart)
+monthly_trend = df.groupby(["Year", "Month"])[["Sales", "SGM"]].sum().reset_index()
+
+# ---------------------------------------------------------
+# 4️ VISUALIZATION
+# ---------------------------------------------------------
+# (A) Line Chart — Monthly Sales Trend per Year
+plt.figure(figsize=(10, 6))
+for year in sorted(df["Year"].unique()):
+    subset = df[df["Year"] == year]
+    plt.plot(subset["Month"], subset["Sales"], marker='o', label=f"Sales {year}")
+plt.title(" Monthly Sales Trend by Year")
+plt.xlabel("Month")
+plt.ylabel("Sales")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# (B) Bar Chart — Total Sales vs SGM per Year
+plt.figure(figsize=(8, 5))
+plt.bar(yearly_summary["Year"] - 0.2, yearly_summary["Sales"], width=0.4, label="Sales", alpha=0.7)
+plt.bar(yearly_summary["Year"] + 0.2, yearly_summary["SGM"], width=0.4, label="SGM", alpha=0.7)
+plt.title("Total Sales vs SGM by Year")
+plt.xlabel("Year")
+plt.ylabel("Amount")
+plt.legend()
+plt.grid(axis='y')
+plt.show()
+
+# (C) Pie Chart — Total Sales Share by Category
+plt.figure(figsize=(6, 6))
+plt.pie(category_summary["Total"], labels=category_summary["Category"], autopct="%1.1f%%", startangle=140)
+plt.title(" Total Sales Distribution by Category")
+plt.show()
+
+# ---------------------------------------------------------
+# 5️ EXPORT RESULTS
+# ---------------------------------------------------------
+# Save the cleaned and analyzed data into a new Excel file.
+# It will create multiple sheets inside one Excel file.
+output_file = "sales_analysis_output.xlsx"
+with pd.ExcelWriter(output_file) as writer:
+    df.to_excel(writer, sheet_name="Cleaned_Data", index=False)
+    yearly_summary.to_excel(writer, sheet_name="Yearly_Summary", index=False)
+    category_summary.to_excel(writer, sheet_name="Category_Summary", index=False)
+    monthly_trend.to_excel(writer, sheet_name="Monthly_Trend", index=False)
+
+print(f"\n Analysis complete! All results saved to '{output_file}'")
+
+# ---------------------------------------------------------
+# 6️ OPTIONAL IMPROVEMENTS (You can add later)
+# ---------------------------------------------------------
+# - Sort months in chronological order (Jan–Dec)
+# - Add trendlines using seaborn
+# - Export graphs as image files (.png)
+# ---------------------------------------------------------
